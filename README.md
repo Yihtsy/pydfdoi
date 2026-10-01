@@ -1,6 +1,6 @@
-# pdfdoi
+# pydfdoi
 
-`pdfdoi` is a small Python package for DOI-aware PDF cleanup. It extracts DOI
+`pydfdoi` is a small Python package for DOI-aware PDF cleanup. It extracts DOI
 values from PDF metadata or PDF text, writes DOI-related PDF metadata, and can
 rename academic PDFs from Crossref citation data.
 
@@ -24,9 +24,10 @@ Author: Yihtsy <yihtsy@outlook.com>
 
 The project uses one consistent package name:
 
-- PyPI distribution: `pdfdoi`
-- Python import: `pdfdoi`
-- Console command: `pdfdoi`
+- PyPI distribution: `pydfdoi`
+- Python import: `pydfdoi`
+- Console command: `pydfdoi`
+- Compatibility command: `pdfdoi`
 
 This avoids the common mismatch where a package is installed with a hyphenated
 name but imported with an underscore.
@@ -36,7 +37,7 @@ name but imported with an underscore.
 After the package is published to PyPI:
 
 ```powershell
-python -m pip install pdfdoi
+python -m pip install pydfdoi
 ```
 
 For local development from a cloned repository:
@@ -48,7 +49,7 @@ python -m pip install -U pip
 python -m pip install -e ".[dev]"
 ```
 
-Editable installation means changes under `src\pdfdoi` are immediately used by
+Editable installation means changes under `src\pydfdoi` are immediately used by
 the command line and tests. Do not develop directly inside Python's
 `site-packages`; keep the source in a normal project folder and use editable
 installation.
@@ -58,19 +59,19 @@ installation.
 Update DOI metadata only:
 
 ```powershell
-pdfdoi --mode metadata-only "D:\path\paper.pdf"
+pydfdoi --mode metadata-only "D:\path\paper.pdf"
 ```
 
 Rename one or more PDFs from Crossref citation metadata:
 
 ```powershell
-pdfdoi --mode rename "D:\path\paper1.pdf" "D:\path\paper2.pdf"
+pydfdoi --mode rename "D:\path\paper1.pdf" "D:\path\paper2.pdf"
 ```
 
 Scan more pages for DOI text:
 
 ```powershell
-pdfdoi --mode metadata-only --max-pages 5 "D:\path\paper.pdf"
+pydfdoi --mode metadata-only --max-pages 5 "D:\path\paper.pdf"
 ```
 
 The command-line default is 20 pages, which is friendlier to ebooks whose DOI
@@ -79,19 +80,19 @@ often appears on the title or copyright pages rather than the first page.
 Preview actions without writing changes:
 
 ```powershell
-pdfdoi --mode rename --dry-run "D:\path\paper.pdf"
+pydfdoi --mode rename --dry-run "D:\path\paper.pdf"
 ```
 
 Print JSON output:
 
 ```powershell
-pdfdoi --mode metadata-only --json "D:\path\paper.pdf"
+pydfdoi --mode metadata-only --json "D:\path\paper.pdf"
 ```
 
 Align PDF page labels with Crossref journal article page metadata:
 
 ```powershell
-pdfdoi --mode page-labels "D:\path\article.pdf"
+pydfdoi --mode page-labels "D:\path\article.pdf"
 ```
 
 If the PDF has extra non-article pages, they are labeled with `skip-` by
@@ -99,15 +100,15 @@ default. Extra pages are assumed to be at the front unless you choose another
 placement:
 
 ```powershell
-pdfdoi --mode page-labels --extra-placement front "D:\path\article.pdf"
-pdfdoi --mode page-labels --extra-placement back "D:\path\article.pdf"
-pdfdoi --mode page-labels --extra-placement split "D:\path\article.pdf"
+pydfdoi --mode page-labels --extra-placement front "D:\path\article.pdf"
+pydfdoi --mode page-labels --extra-placement back "D:\path\article.pdf"
+pydfdoi --mode page-labels --extra-placement split "D:\path\article.pdf"
 ```
 
 You can customize the special label prefix:
 
 ```powershell
-pdfdoi --mode page-labels --skipped-label-prefix "nonarticle-" "D:\path\article.pdf"
+pydfdoi --mode page-labels --skipped-label-prefix "nonarticle-" "D:\path\article.pdf"
 ```
 
 If no file is passed, the command opens a file picker.
@@ -120,7 +121,7 @@ Use `capture_and_write_doi_metadata()` when you only want to capture DOI
 information and update the PDF metadata.
 
 ```python
-from pdfdoi import capture_and_write_doi_metadata
+from pydfdoi import capture_and_write_doi_metadata
 
 doi = capture_and_write_doi_metadata("paper.pdf")
 ```
@@ -140,7 +141,7 @@ This function:
 ```python
 from pathlib import Path
 
-from pdfdoi import extract_doi, rename_by_citation
+from pydfdoi import extract_doi, rename_by_citation
 
 path = Path("paper.pdf")
 doi = extract_doi(path)
@@ -151,7 +152,7 @@ if doi:
 ### Journal, book, and general DOI capture
 
 ```python
-from pdfdoi import capture_book_doi, capture_doi_metadata, capture_journal_doi
+from pydfdoi import capture_book_doi, capture_doi_metadata, capture_journal_doi
 
 journal = capture_journal_doi("article.pdf")
 book = capture_book_doi("book.pdf")
@@ -195,7 +196,7 @@ overrides the page-count guess.
 ### Publisher helpers
 
 ```python
-from pdfdoi import PUBLISHERS, publisher_for_doi, publisher_for_name
+from pydfdoi import PUBLISHERS, publisher_for_doi, publisher_for_name
 
 publisher = publisher_for_doi("10.1038/s41586-020-2649-2")
 publisher = publisher_for_name("John Wiley & Sons")
@@ -212,7 +213,7 @@ Use `align_journal_article_page_labels()` to align PDF page labels with Crossref
 article page metadata.
 
 ```python
-from pdfdoi import align_journal_article_page_labels
+from pydfdoi import align_journal_article_page_labels
 
 plan = align_journal_article_page_labels(
     "article.pdf",
@@ -271,7 +272,7 @@ Project layout:
 
 ```text
 src/
-  pdfdoi/
+  pydfdoi/
     __init__.py
     citation.py
     cli.py
@@ -308,7 +309,7 @@ Publisher-specific observations and heuristic notes live in
 
 ## Release Notes
 
-Current version: `0.1.0`
+Current version: `0.1.1`
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -317,7 +318,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 Before publishing a new release:
 
 1. Update `version` in `pyproject.toml`.
-2. Update `__version__` in `src/pdfdoi/__init__.py`.
+2. Update `__version__` in `src/pydfdoi/__init__.py`.
 3. Add a new entry to `CHANGELOG.md`.
 4. Run `python -m pytest`.
 5. Run `python -m build`.
@@ -325,6 +326,17 @@ Before publishing a new release:
 7. Tag the release in Git.
 8. Upload to PyPI with `python -m twine upload dist/*`.
 
+For the first PyPI upload, create an account-wide API token on PyPI and run the
+local helper:
+
+```powershell
+.\scripts\publish_pypi.ps1 -SkipBuild
+```
+
+The helper prompts for the token without echoing it, sets Twine credentials only
+for that process, uploads the built `0.1.0` distributions, and clears the
+temporary environment variables afterward.
+
 ## License
 
-`pdfdoi` is released under the MIT License. See [LICENSE](LICENSE).
+`pydfdoi` is released under the MIT License. See [LICENSE](LICENSE).

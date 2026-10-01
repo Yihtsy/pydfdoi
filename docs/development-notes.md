@@ -1,7 +1,7 @@
 # Development Notes
 
 This file records observed publisher/platform behavior and practical heuristics
-that help guide `pdfdoi` development. These notes are not formal standards; they
+that help guide `pydfdoi` development. These notes are not formal standards; they
 are field notes used to decide what the package should try next when DOI
 metadata is missing, oddly formatted, or publisher-specific.
 
@@ -37,7 +37,7 @@ When a publisher-specific DOI failure is found:
 
 1. Record the publisher, DOI prefix, approximate publication years, and where
    the DOI appears in this file.
-2. Add or update the publisher entry in `src/pdfdoi/publishers.py`.
+2. Add or update the publisher entry in `src/pydfdoi/publishers.py`.
 3. Add a focused test if the failure involves parsing, normalization, or a known
    prefix.
 4. Prefer broad, explainable heuristics over a one-off special case.

@@ -3,8 +3,8 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "pdfdoi"
-version = "0.1.0"
+name = "pydfdoi"
+version = "0.1.1"
 description = "Extract DOI values from PDFs, write DOI metadata, and rename papers from Crossref citation data."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -30,7 +30,8 @@ classifiers = [
 ]
 
 [project.scripts]
-pdfdoi = "pdfdoi.cli:main"
+pydfdoi = "pydfdoi.cli:main"
+pdfdoi = "pydfdoi.cli:main"
 
 [project.optional-dependencies]
 dev = [
@@ -40,10 +41,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Yihtsy/pdfdoi"
-Repository = "https://github.com/Yihtsy/pdfdoi"
-Issues = "https://github.com/Yihtsy/pdfdoi/issues"
-Changelog = "https://github.com/Yihtsy/pdfdoi/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Yihtsy/pydfdoi"
+Repository = "https://github.com/Yihtsy/pydfdoi"
+Issues = "https://github.com/Yihtsy/pydfdoi/issues"
+Changelog = "https://github.com/Yihtsy/pydfdoi/blob/main/CHANGELOG.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

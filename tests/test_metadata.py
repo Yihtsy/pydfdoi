@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import pdfdoi.metadata as metadata
+import pydfdoi.metadata as metadata
 
 
 def test_capture_journal_doi_accepts_journal_article(monkeypatch):

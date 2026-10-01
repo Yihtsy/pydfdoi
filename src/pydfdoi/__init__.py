@@ -1,6 +1,6 @@
 """Tools for DOI-aware PDF metadata and citation-based PDF renaming."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .citation import build_citation_filename, clean_filename_piece
 from .crossref import fetch_crossref_item

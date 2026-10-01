@@ -16,12 +16,12 @@ $registryRoot = "Registry::HKEY_USERS\$UserSid\Software\Classes\SystemFileAssoci
 
 $commands = @(
     @{
-        Key = Join-Path $registryRoot "PdfDoiRename"
+        Key = Join-Path $registryRoot "pydfdoiRename"
         Name = "PDF DOI: rename article/book"
         Command = "`"$runner`" --mode rename --max-pages 20 `"%1`""
     },
     @{
-        Key = Join-Path $registryRoot "PdfDoiMetadataOnly"
+        Key = Join-Path $registryRoot "pydfdoiMetadataOnly"
         Name = "PDF DOI: detect DOI only"
         Command = "`"$runner`" --mode metadata-only --max-pages 20 `"%1`""
     }

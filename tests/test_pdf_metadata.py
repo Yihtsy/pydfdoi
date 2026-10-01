@@ -1,6 +1,6 @@
 from pypdf import PdfReader, PdfWriter
 
-from pdfdoi.pdf import capture_and_write_doi_metadata
+from pydfdoi.pdf import capture_and_write_doi_metadata
 
 
 def test_capture_and_write_doi_metadata_sets_doi_url_title_and_open_page(tmp_path):

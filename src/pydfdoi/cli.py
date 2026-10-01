@@ -1,4 +1,4 @@
-"""Command-line interface for pdfdoi."""
+"""Command-line interface for pydfdoi."""
 
 from __future__ import annotations
 

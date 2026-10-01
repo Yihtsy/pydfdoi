@@ -1,6 +1,6 @@
 from pypdf import PdfReader, PdfWriter
 
-from pdfdoi.page_labels import (
+from pydfdoi.page_labels import (
     ArticlePageRange,
     align_journal_article_page_labels,
     build_page_label_plan,

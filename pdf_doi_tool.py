@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Compatibility wrapper for the pdfdoi package CLI."""
+"""Compatibility wrapper for the pydfdoi package CLI."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ src_dir = Path(__file__).resolve().parent / "src"
 if src_dir.exists():
     sys.path.insert(0, str(src_dir))
 
-from pdfdoi.cli import main
+from pydfdoi.cli import main
 
 
 if __name__ == "__main__":

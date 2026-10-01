@@ -1,5 +1,5 @@
-from pdfdoi import normalize_doi
-from pdfdoi.doi import find_doi
+from pydfdoi import normalize_doi
+from pydfdoi.doi import find_doi
 
 
 def test_normalize_doi_strips_common_prefixes_and_punctuation():

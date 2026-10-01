@@ -1,4 +1,4 @@
-from pdfdoi.citation import build_citation_filename, clean_filename_piece
+from pydfdoi.citation import build_citation_filename, clean_filename_piece
 
 
 def test_clean_filename_piece_removes_windows_invalid_characters():

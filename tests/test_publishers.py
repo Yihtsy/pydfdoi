@@ -1,4 +1,4 @@
-from pdfdoi.publishers import doi_prefix, publisher_for_doi, publisher_for_name
+from pydfdoi.publishers import doi_prefix, publisher_for_doi, publisher_for_name
 
 
 def test_doi_prefix_extracts_registrant_prefix():

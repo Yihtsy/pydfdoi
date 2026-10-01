@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 import requests
 
-USER_AGENT = "pydfdoi/0.1.1"
+USER_AGENT = "pydfdoi/0.1.2"
 
 
 def fetch_crossref_item(doi: str, timeout: float = 20.0) -> dict | None:

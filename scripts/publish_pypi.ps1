@@ -43,7 +43,7 @@ try {
     $env:TWINE_PASSWORD = $plainToken
 
     Write-Host "Uploading to PyPI..."
-    & $Python -m twine upload --verbose --repository-url $RepositoryUrl dist\pydfdoi-0.1.1.tar.gz dist\pydfdoi-0.1.1-py3-none-any.whl
+    & $Python -m twine upload --verbose --repository-url $RepositoryUrl dist\pydfdoi-0.1.2.tar.gz dist\pydfdoi-0.1.2-py3-none-any.whl
     exit $LASTEXITCODE
 }
 finally {

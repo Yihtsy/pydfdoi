@@ -249,10 +249,11 @@ Run PowerShell in the project folder:
 .\install_context_menu.ps1
 ```
 
-This adds two PDF right-click entries:
+This adds one `PyDF DOI` PDF right-click submenu with three entries:
 
-- `PDF DOI: rename by citation`
-- `PDF DOI: metadata only`
+- `Rename article/book`
+- `Detect DOI only`
+- `Align journal page labels`
 
 It also installs SendTo shortcuts, which are usually the most reliable route
 for processing multiple selected PDFs in Windows Explorer.
@@ -309,7 +310,7 @@ Publisher-specific observations and heuristic notes live in
 
 ## Release Notes
 
-Current version: `0.1.1`
+Current version: `0.1.2`
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
@@ -334,7 +335,7 @@ local helper:
 ```
 
 The helper prompts for the token without echoing it, sets Twine credentials only
-for that process, uploads the built `0.1.0` distributions, and clears the
+for that process, uploads the built `0.1.2` distributions, and clears the
 temporary environment variables afterward.
 
 ## License

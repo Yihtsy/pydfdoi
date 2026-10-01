@@ -18,6 +18,8 @@ from .pdf import extract_doi
 
 ExtraPlacement = Literal["front", "back", "split"]
 
+JOURNAL_WORK_TYPES = frozenset({"journal-article", "journal-issue", "journal-volume"})
+
 PAGE_RANGE_RE = re.compile(r"^\s*([A-Za-z]*)(\d+)\s*[-–—]\s*([A-Za-z]*)(\d+)\s*$")
 SINGLE_PAGE_RE = re.compile(r"^\s*([A-Za-z]*)(\d+)\s*$")
 
@@ -225,6 +227,8 @@ def align_journal_article_page_labels(
 
     item = crossref_item or fetch_crossref_item(doi)  # type: ignore[arg-type]
     if not item:
+        return None
+    if item.get("type") not in JOURNAL_WORK_TYPES:
         return None
 
     article_range = parse_crossref_page_range(item.get("page"))

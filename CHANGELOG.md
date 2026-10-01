@@ -5,6 +5,19 @@ All notable changes to `pydfdoi` are documented in this file.
 The project follows semantic versioning before `1.0.0` with the usual
 pre-1.0 caveat: public APIs may still change while the package is stabilizing.
 
+## [0.1.2] - 2026-10-01
+
+### Added
+
+- Added Windows context-menu and SendTo entries for journal article page-label
+  alignment.
+
+### Changed
+
+- Grouped Windows Explorer actions under one `PyDF DOI` PDF right-click submenu.
+- Restricted page-label alignment to Crossref journal-like work types so book
+  PDFs are skipped.
+
 ## [0.1.1] - 2026-10-01
 
 ### Changed

@@ -68,3 +68,17 @@ def test_align_journal_article_page_labels_uses_article_number_when_pages_absent
     assert plan is not None
     assert plan.source == "crossref-article-number"
     assert reader.page_labels == ["e12345-1", "e12345-2"]
+
+
+def test_align_journal_article_page_labels_rejects_books(tmp_path):
+    path = tmp_path / "book.pdf"
+    _blank_pdf(path, 2)
+
+    plan = align_journal_article_page_labels(
+        path,
+        crossref_item={"page": "10-11", "type": "book"},
+    )
+
+    reader = PdfReader(str(path))
+    assert plan is None
+    assert reader.page_labels == ["1", "2"]

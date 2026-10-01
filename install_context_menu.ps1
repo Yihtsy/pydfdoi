@@ -13,23 +13,47 @@ if (-not $UserSid) {
 }
 
 $registryRoot = "Registry::HKEY_USERS\$UserSid\Software\Classes\SystemFileAssociations\.pdf\shell"
+$menuRoot = Join-Path $registryRoot "pydfdoi"
+$menuShell = Join-Path $menuRoot "shell"
 
 $commands = @(
     @{
-        Key = Join-Path $registryRoot "pydfdoiRename"
-        Name = "PDF DOI: rename article/book"
+        Key = Join-Path $menuShell "Rename"
+        Name = "Rename article/book"
         Command = "`"$runner`" --mode rename --max-pages 20 `"%1`""
     },
     @{
-        Key = Join-Path $registryRoot "pydfdoiMetadataOnly"
-        Name = "PDF DOI: detect DOI only"
+        Key = Join-Path $menuShell "MetadataOnly"
+        Name = "Detect DOI only"
         Command = "`"$runner`" --mode metadata-only --max-pages 20 `"%1`""
+    },
+    @{
+        Key = Join-Path $menuShell "JournalPageLabels"
+        Name = "Align journal page labels"
+        Command = "`"$runner`" --mode page-labels --max-pages 20 `"%1`""
     }
 )
 
+if ($Uninstall) {
+    Remove-Item -LiteralPath $menuRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "pydfdoiRename") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "pydfdoiMetadataOnly") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "PdfDoiRename") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "PdfDoiMetadataOnly") -Recurse -Force -ErrorAction SilentlyContinue
+} else {
+    Remove-Item -LiteralPath (Join-Path $registryRoot "pydfdoiRename") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "pydfdoiMetadataOnly") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "PdfDoiRename") -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $registryRoot "PdfDoiMetadataOnly") -Recurse -Force -ErrorAction SilentlyContinue
+
+    New-Item -Path $menuRoot -Force | Out-Null
+    New-ItemProperty -Path $menuRoot -Name "MUIVerb" -Value "PyDF DOI" -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path $menuRoot -Name "SubCommands" -Value "" -PropertyType String -Force | Out-Null
+    New-Item -Path $menuShell -Force | Out-Null
+}
+
 foreach ($entry in $commands) {
     if ($Uninstall) {
-        Remove-Item -LiteralPath $entry.Key -Recurse -Force -ErrorAction SilentlyContinue
         continue
     }
 
@@ -62,7 +86,8 @@ $legacyShortcutNames = @(
     "PDF DOI - rename by citation.lnk",
     "PDF DOI - metadata only.lnk",
     "PDF DOI - rename article-book.lnk",
-    "PDF DOI - detect DOI only.lnk"
+    "PDF DOI - detect DOI only.lnk",
+    "PDF DOI - align journal page labels.lnk"
 )
 
 foreach ($legacyName in $legacyShortcutNames) {
@@ -71,7 +96,8 @@ foreach ($legacyName in $legacyShortcutNames) {
 
 $shortcutSpecs = @(
     @{ Name = "PDF DOI - rename article-book.lnk"; Args = "--mode rename --max-pages 20" },
-    @{ Name = "PDF DOI - detect DOI only.lnk"; Args = "--mode metadata-only --max-pages 20" }
+    @{ Name = "PDF DOI - detect DOI only.lnk"; Args = "--mode metadata-only --max-pages 20" },
+    @{ Name = "PDF DOI - align journal page labels.lnk"; Args = "--mode page-labels --max-pages 20" }
 )
 
 foreach ($spec in $shortcutSpecs) {

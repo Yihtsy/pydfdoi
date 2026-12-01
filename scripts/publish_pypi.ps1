@@ -33,6 +33,12 @@ Write-Host "Checking distributions..."
 & $Python -m twine check dist\*
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+$versionLine = Select-String -LiteralPath (Join-Path $root "pyproject.toml") -Pattern '^version\s*=\s*"([^"]+)"$' | Select-Object -First 1
+if (-not $versionLine) {
+    throw "Could not read project version from pyproject.toml"
+}
+$version = $versionLine.Matches[0].Groups[1].Value
+
 $token = Read-Host "Paste PyPI API token (input is hidden)" -AsSecureString
 $plainToken = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
     [Runtime.InteropServices.Marshal]::SecureStringToBSTR($token)
@@ -43,7 +49,7 @@ try {
     $env:TWINE_PASSWORD = $plainToken
 
     Write-Host "Uploading to PyPI..."
-    & $Python -m twine upload --verbose --repository-url $RepositoryUrl dist\pydfdoi-0.1.2.tar.gz dist\pydfdoi-0.1.2-py3-none-any.whl
+    & $Python -m twine upload --verbose --repository-url $RepositoryUrl "dist\pydfdoi-$version.tar.gz" "dist\pydfdoi-$version-py3-none-any.whl"
     exit $LASTEXITCODE
 }
 finally {

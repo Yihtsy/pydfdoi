@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .crossref import fetch_crossref_item
+from .book import IsbnRecord, extract_book_metadata
+from .crossref import fetch_crossref_item, is_whole_book_type
 from .pdf import count_pdf_pages, extract_doi
 from .publishers import PublisherInfo, publisher_for_doi, publisher_for_name
 
@@ -28,6 +29,13 @@ class DoiMetadata:
     publisher: str | None = None
     publisher_abbreviation: str | None = None
     publisher_doi_prefixes: tuple[str, ...] = ()
+    isbn_records: tuple[IsbnRecord, ...] = ()
+    isbn_hardcover: str | None = None
+    isbn_paperback: str | None = None
+    isbn_ebook: str | None = None
+    isbn_pdf: str | None = None
+    isbn_epub: str | None = None
+    copyright_year: int | None = None
     crossref_item: dict | None = field(default=None, repr=False)
 
 
@@ -98,6 +106,14 @@ def _capture(
             return None
 
     publisher = _publisher_hint(doi, item)
+    book_metadata = None
+    if item and is_whole_book_type(work_type):
+        try:
+            book_metadata = extract_book_metadata(source_path, max_pages=max_pages)
+        except Exception:
+            # DOI capture should still succeed for encrypted, malformed, or
+            # image-only front matter.
+            book_metadata = None
     return DoiMetadata(
         doi=doi,
         source_path=source_path,
@@ -110,12 +126,21 @@ def _capture(
         publisher=item.get("publisher") if item else (publisher.name if publisher else None),
         publisher_abbreviation=publisher.abbreviation if publisher else None,
         publisher_doi_prefixes=publisher.doi_prefixes if publisher else (),
+        isbn_records=book_metadata.isbn_records if book_metadata else (),
+        isbn_hardcover=book_metadata.isbn_hardcover if book_metadata else None,
+        isbn_paperback=book_metadata.isbn_paperback if book_metadata else None,
+        isbn_ebook=book_metadata.isbn_ebook if book_metadata else None,
+        isbn_pdf=book_metadata.isbn_pdf if book_metadata else None,
+        isbn_epub=book_metadata.isbn_epub if book_metadata else None,
+        copyright_year=book_metadata.copyright_year if book_metadata else None,
         crossref_item=item,
     )
 
 
-def capture_journal_doi(path: Path | str, *, max_pages: int = 3, query_crossref: bool = True) -> DoiMetadata | None:
-    """Capture DOI metadata for a journal-like Crossref work."""
+def extract_journal_doi_metadata(
+    path: Path | str, *, max_pages: int = 3, query_crossref: bool = True
+) -> DoiMetadata | None:
+    """Extract PDF data and optionally enrich a journal work from Crossref."""
     return _capture(
         path,
         requested_kind="journal",
@@ -128,7 +153,7 @@ def capture_journal_doi(path: Path | str, *, max_pages: int = 3, query_crossref:
     )
 
 
-def capture_book_doi(
+def extract_book_doi_metadata(
     path: Path | str,
     *,
     max_pages: int = BOOK_MAX_PAGES,
@@ -136,12 +161,13 @@ def capture_book_doi(
     article_page_limit: int = ARTICLE_PAGE_LIMIT,
     strict_type: bool = False,
 ) -> DoiMetadata | None:
-    """Capture DOI metadata for a book-like work.
+    """Extract PDF data and optionally enrich a book work from Crossref.
 
     Books often place DOI information after the cover and title pages, so this
-    function scans more pages than the journal helper by default. When
-    `strict_type` is false, an unknown Crossref type can still be accepted if
-    the page-count heuristic says the PDF is book-like.
+    function scans more pages than the journal helper by default. ISBN pages
+    are scanned only after Crossref identifies the DOI as a complete book.
+    When `strict_type` is false, an unknown Crossref type can still be returned
+    as book-like from the page-count heuristic, but ISBN extraction is skipped.
     """
     return _capture(
         path,
@@ -155,7 +181,7 @@ def capture_book_doi(
     )
 
 
-def capture_doi_metadata(
+def extract_doi_metadata(
     path: Path | str,
     *,
     max_pages: int = 3,
@@ -163,7 +189,7 @@ def capture_doi_metadata(
     use_page_guess: bool = True,
     article_page_limit: int = ARTICLE_PAGE_LIMIT,
 ) -> DoiMetadata | None:
-    """Capture DOI metadata and infer whether the work is article-like or book-like.
+    """Extract DOI metadata and infer whether the work is article-like or book-like.
 
     The general classifier first makes a coarse page-count guess when enabled:
     PDFs with `article_page_limit` pages or fewer are treated as journal-like,
@@ -179,4 +205,44 @@ def capture_doi_metadata(
         use_page_guess=use_page_guess,
         article_page_limit=article_page_limit,
         strict_type=False,
+    )
+
+
+# Compatibility aliases for callers using pydfdoi <= 0.1.2. New code should
+# use the consistently named extract_* functions above.
+def capture_journal_doi(path: Path | str, *, max_pages: int = 3, query_crossref: bool = True) -> DoiMetadata | None:
+    return extract_journal_doi_metadata(path, max_pages=max_pages, query_crossref=query_crossref)
+
+
+def capture_book_doi(
+    path: Path | str,
+    *,
+    max_pages: int = BOOK_MAX_PAGES,
+    query_crossref: bool = True,
+    article_page_limit: int = ARTICLE_PAGE_LIMIT,
+    strict_type: bool = False,
+) -> DoiMetadata | None:
+    return extract_book_doi_metadata(
+        path,
+        max_pages=max_pages,
+        query_crossref=query_crossref,
+        article_page_limit=article_page_limit,
+        strict_type=strict_type,
+    )
+
+
+def capture_doi_metadata(
+    path: Path | str,
+    *,
+    max_pages: int = 3,
+    query_crossref: bool = True,
+    use_page_guess: bool = True,
+    article_page_limit: int = ARTICLE_PAGE_LIMIT,
+) -> DoiMetadata | None:
+    return extract_doi_metadata(
+        path,
+        max_pages=max_pages,
+        query_crossref=query_crossref,
+        use_page_guess=use_page_guess,
+        article_page_limit=article_page_limit,
     )

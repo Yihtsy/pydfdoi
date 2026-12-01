@@ -7,4 +7,8 @@ if exist "%pydfdoi_PYTHON%" (
 ) else (
     py -3.14 "%SCRIPT_DIR%pdf_doi_tool.py" %*
 )
-if errorlevel 1 pause
+set "EXITCODE=%ERRORLEVEL%"
+if not "%EXITCODE%"=="0" (
+    pause
+)
+exit /b %EXITCODE%

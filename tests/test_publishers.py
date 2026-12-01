@@ -38,3 +38,22 @@ def test_john_benjamins_prefix_is_known():
 
     assert publisher is not None
     assert publisher.abbreviation == "John Benjamins"
+
+
+def test_new_observed_book_publishers_are_separate_entries():
+    lexington = publisher_for_name("Lexington Books/Fortress Academic")
+    rowman = publisher_for_name("Rowman & Littlefield Publishers, Incorporated")
+    csli = publisher_for_name("CSLI")
+    cengage = publisher_for_name("Cengage Learning - M.U.A")
+    ump = publisher_for_name("University of Michigan Press")
+
+    assert lexington is not None
+    assert lexington.abbreviation == "Lexington Books/Fortress Academic"
+    assert rowman is not None
+    assert rowman.abbreviation == "Rowman & Littlefield Publishers"
+    assert csli is not None
+    assert csli.abbreviation == "CSLI"
+    assert cengage is not None
+    assert cengage.abbreviation == "Cengage"
+    assert ump is not None
+    assert ump.abbreviation == "UMP"

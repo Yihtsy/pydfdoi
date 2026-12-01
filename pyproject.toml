@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pydfdoi"
-version = "0.1.2"
-description = "Extract DOI values from PDFs, write DOI metadata, and rename papers from Crossref citation data."
+version = "0.1.4"
+description = "Extract citation metadata from PDFs and EPUBs, update PDF metadata, and rename academic works."
 readme = "README.md"
 requires-python = ">=3.14"
 license = { file = "LICENSE" }
@@ -13,11 +13,11 @@ authors = [
     { name = "Yihtsy", email = "yihtsy@outlook.com" }
 ]
 dependencies = [
-    "pikepdf>=10",
+    "pikepdf>=10.9",
     "pypdf>=5",
     "requests>=2.31",
 ]
-keywords = ["pdf", "doi", "crossref", "metadata", "rename"]
+keywords = ["pdf", "epub", "doi", "crossref", "metadata", "rename"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
@@ -50,3 +50,24 @@ Changelog = "https://github.com/Yihtsy/pydfdoi/blob/main/CHANGELOG.md"
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pydfdoi"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/pydfdoi",
+    "/tests",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/pyproject.toml",
+    "/pdf_doi_tool.py",
+    "/install_context_menu.ps1",
+    "/invoke_pdf_doi_context.ps1",
+    "/run_pdf_doi_tool.cmd",
+    "/run_pdf_doi_tool.vbs",
+    "/docs/development-notes.md",
+    "/docs/功能手册.md",
+    "/scripts/publish_pypi.ps1",
+]

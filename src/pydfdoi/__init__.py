@@ -1,10 +1,31 @@
-"""Tools for DOI-aware PDF metadata and citation-based PDF renaming."""
+"""Tools for DOI-aware PDF/EPUB metadata and citation-based renaming."""
 
-__version__ = "0.1.2"
+__version__ = "0.1.4"
 
+from .annotations import (
+    PdfAnnotationCopyInfo,
+    PdfAnnotationCopyReport,
+    extract_pdf_annotation_copy_info,
+    update_pdf_annotations,
+)
 from .citation import build_citation_filename, clean_filename_piece
-from .crossref import fetch_crossref_item
+from .book import (
+    BookPageMetadata,
+    IsbnRecord,
+    extract_book_metadata,
+    extract_book_metadata_from_text,
+    hyphenate_isbn13,
+    is_valid_isbn13,
+)
+from .crossref import WHOLE_BOOK_TYPES, fetch_crossref_item, is_whole_book_type
 from .doi import normalize_doi
+from .epub import (
+    EpubArticleMetadata,
+    EpubAuthor,
+    EpubResult,
+    extract_epub_metadata,
+    process_epub_rename,
+)
 from .metadata import (
     DoiMetadata,
     capture_book_doi,
@@ -12,6 +33,9 @@ from .metadata import (
     capture_journal_doi,
     classify_by_page_count,
     classify_crossref_type,
+    extract_book_doi_metadata,
+    extract_doi_metadata,
+    extract_journal_doi_metadata,
 )
 from .page_labels import (
     ArticlePageRange,
@@ -19,21 +43,64 @@ from .page_labels import (
     align_journal_article_page_labels,
     build_page_label_plan,
     parse_crossref_page_range,
+    update_pdf_page_labels_from_crossref,
 )
-from .pdf import capture_and_write_doi_metadata, count_pdf_pages, extract_doi, write_pdf_metadata
-from .processing import PdfResult, process_journal_page_labels, process_pdf, process_pdf_metadata_only, rename_by_citation
+from .page_prefixes import (
+    PdfPagePrefixInfo,
+    extract_article_number,
+    extract_info_from_pdf,
+    extract_page_prefix_info,
+    extract_page_range_from_pdf,
+)
+from .pdf import (
+    DEFAULT_OWNER_TARGET_DIRECTORY,
+    PdfExtractedMetadata,
+    capture_and_write_doi_metadata,
+    copy_pdf_with_owner,
+    prompt_owner_name,
+    count_pdf_pages,
+    extract_doi,
+    extract_pdf_metadata,
+    update_pdf_metadata,
+    write_pdf_metadata,
+)
+from .processing import (
+    PdfResult,
+    batch_rename_by_page,
+    process_crossref_page_labels,
+    process_journal_page_labels,
+    process_page_prefixes,
+    process_pdf,
+    process_pdf_annotation_copy,
+    process_pdf_doi_metadata_only,
+    process_pdf_metadata_only,
+    process_pdf_owner_copy,
+    rename_by_citation,
+)
 from .publishers import PUBLISHERS, PublisherInfo, publisher_for_doi, publisher_for_name
 
 __all__ = [
     "PdfResult",
+    "PdfAnnotationCopyInfo",
+    "PdfAnnotationCopyReport",
+    "PdfExtractedMetadata",
     "DoiMetadata",
+    "EpubArticleMetadata",
+    "EpubAuthor",
+    "EpubResult",
+    "BookPageMetadata",
+    "IsbnRecord",
     "PUBLISHERS",
     "ArticlePageRange",
     "PageLabelPlan",
+    "PdfPagePrefixInfo",
     "PublisherInfo",
+    "DEFAULT_OWNER_TARGET_DIRECTORY",
+    "WHOLE_BOOK_TYPES",
     "__version__",
     "build_citation_filename",
     "build_page_label_plan",
+    "batch_rename_by_page",
     "capture_and_write_doi_metadata",
     "capture_book_doi",
     "capture_doi_metadata",
@@ -42,16 +109,42 @@ __all__ = [
     "classify_crossref_type",
     "clean_filename_piece",
     "count_pdf_pages",
+    "copy_pdf_with_owner",
     "extract_doi",
+    "extract_pdf_annotation_copy_info",
+    "extract_epub_metadata",
+    "extract_article_number",
+    "extract_book_metadata",
+    "extract_book_metadata_from_text",
+    "extract_book_doi_metadata",
+    "extract_doi_metadata",
+    "extract_journal_doi_metadata",
+    "extract_info_from_pdf",
+    "extract_pdf_metadata",
+    "extract_page_prefix_info",
+    "extract_page_range_from_pdf",
     "fetch_crossref_item",
+    "is_whole_book_type",
     "align_journal_article_page_labels",
     "normalize_doi",
+    "hyphenate_isbn13",
+    "is_valid_isbn13",
     "parse_crossref_page_range",
     "process_pdf",
+    "process_pdf_annotation_copy",
+    "process_epub_rename",
+    "process_pdf_doi_metadata_only",
+    "process_crossref_page_labels",
+    "process_page_prefixes",
     "process_journal_page_labels",
     "process_pdf_metadata_only",
+    "process_pdf_owner_copy",
+    "prompt_owner_name",
     "publisher_for_doi",
     "publisher_for_name",
     "rename_by_citation",
+    "update_pdf_metadata",
+    "update_pdf_annotations",
+    "update_pdf_page_labels_from_crossref",
     "write_pdf_metadata",
 ]

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pydfdoi.metadata as metadata
+from pydfdoi.book import BookPageMetadata, IsbnRecord
 
 
 def test_capture_journal_doi_accepts_journal_article(monkeypatch):
@@ -91,9 +92,49 @@ def test_capture_book_doi_accepts_unknown_crossref_type_when_page_guess_is_book(
     monkeypatch.setattr(metadata, "extract_doi", lambda path, max_pages=3: "10.1007/example")
     monkeypatch.setattr(metadata, "fetch_crossref_item", lambda doi: {"type": "dataset", "publisher": "Springer Nature Switzerland AG"})
 
+    monkeypatch.setattr(
+        metadata,
+        "extract_book_metadata",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("ISBN extraction must not run")),
+    )
+
     captured = metadata.capture_book_doi(Path("book.pdf"))
 
     assert captured is not None
     assert captured.inferred_kind == "book"
     assert captured.classification_source == "page-count"
     assert captured.publisher_abbreviation == "Springer"
+    assert captured.isbn_records == ()
+
+
+def test_capture_book_doi_includes_copyright_page_metadata(monkeypatch):
+    monkeypatch.setattr(metadata, "count_pdf_pages", lambda path: 240)
+    monkeypatch.setattr(metadata, "extract_doi", lambda path, max_pages=3: "10.4324/example")
+    monkeypatch.setattr(metadata, "fetch_crossref_item", lambda doi: {"type": "book"})
+    monkeypatch.setattr(
+        metadata,
+        "extract_book_metadata",
+        lambda path, max_pages=20: BookPageMetadata(
+            isbn_records=(IsbnRecord("978-1-032-73189-6", "hardcover"),),
+            copyright_year=2025,
+        ),
+    )
+
+    captured = metadata.capture_book_doi(Path("book.pdf"))
+
+    assert captured is not None
+    assert captured.isbn_hardcover == "978-1-032-73189-6"
+    assert captured.copyright_year == 2025
+
+
+def test_extract_prefix_api_is_primary_and_capture_name_stays_compatible(monkeypatch):
+    monkeypatch.setattr(metadata, "count_pdf_pages", lambda path: 240)
+    monkeypatch.setattr(metadata, "extract_doi", lambda path, max_pages=3: "10.4324/example")
+    monkeypatch.setattr(metadata, "fetch_crossref_item", lambda doi: {"type": "book"})
+    monkeypatch.setattr(metadata, "extract_book_metadata", lambda path, max_pages=20: BookPageMetadata())
+
+    extracted = metadata.extract_book_doi_metadata(Path("book.pdf"))
+    compatible = metadata.capture_book_doi(Path("book.pdf"))
+
+    assert extracted is not None
+    assert compatible == extracted

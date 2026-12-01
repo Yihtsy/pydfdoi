@@ -15,7 +15,9 @@ def normalize_doi(raw: str | None) -> str | None:
     text = re.sub(r"^(?:doi\s*:?\s*|https?://(?:dx\.)?doi\.org/)", "", text, flags=re.I)
     text = re.sub(r"\s*([./:_;()-])\s*", r"\1", text)
     text = re.sub(r"\s+", "", text)
-    text = text.strip().strip(".,;:)])}>")
+    text = text.strip().strip(".,;:]}")
+    while text.endswith(")") and text.count(")") > text.count("("):
+        text = text[:-1]
     text = text.replace("\u200b", "")
     return text or None
 
@@ -25,12 +27,13 @@ def find_doi(text: str | None) -> str | None:
     if not text:
         return None
     collapsed = re.sub(r"\s+", " ", text)
-    match = DOI_RE.search(collapsed)
+    collapsed = re.sub(r"(?<!\s)(https?://)", r"|\1", collapsed, flags=re.IGNORECASE)
+    compact_punctuation = re.sub(r"\s*([./:_;()-])\s*", r"\1", collapsed)
+    match = DOI_RE.search(compact_punctuation)
     if match:
         return normalize_doi(match.group(0))
 
-    compact_punctuation = re.sub(r"\s*([./:_;()-])\s*", r"\1", collapsed)
-    match = DOI_RE.search(compact_punctuation)
+    match = DOI_RE.search(collapsed)
     if match:
         return normalize_doi(match.group(0))
     return None

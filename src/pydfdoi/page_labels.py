@@ -1,4 +1,4 @@
-"""PDF page-label alignment helpers for journal articles."""
+"""DOI-aware PDF page-label alignment helpers."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import os
 import re
 import shutil
 import tempfile
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
@@ -16,9 +17,23 @@ from pypdf import PdfReader
 from .crossref import fetch_crossref_item
 from .pdf import extract_doi
 
-ExtraPlacement = Literal["front", "back", "split"]
+ExtraPlacement = Literal["auto", "front", "back", "split"]
 
-JOURNAL_WORK_TYPES = frozenset({"journal-article", "journal-issue", "journal-volume"})
+CROSSREF_CONTAINER_WORK_TYPES = frozenset(
+    {
+        "book",
+        "book-series",
+        "book-set",
+        "edited-book",
+        "journal",
+        "journal-issue",
+        "journal-volume",
+        "monograph",
+        "proceedings",
+        "proceedings-series",
+        "reference-book",
+    }
+)
 
 PAGE_RANGE_RE = re.compile(r"^\s*([A-Za-z]*)(\d+)\s*[-–—]\s*([A-Za-z]*)(\d+)\s*$")
 SINGLE_PAGE_RE = re.compile(r"^\s*([A-Za-z]*)(\d+)\s*$")
@@ -48,8 +63,13 @@ class PageLabelPlan:
     article_prefix: str
     front_extra_pages: int = 0
     back_extra_pages: int = 0
-    skipped_label_prefix: str = "skip-"
+    skipped_label_prefix: str | None = None
+    front_label: str = "cover page"
+    front_label_prefix: str = "Frontmatter-"
+    back_label: str = "Endmatter"
+    back_label_prefix: str = "Endmatter-"
     source: str = "crossref-page"
+    already_aligned: bool = False
 
 
 def parse_crossref_page_range(value: str | None) -> ArticlePageRange | None:
@@ -97,6 +117,8 @@ def parse_crossref_page_range(value: str | None) -> ArticlePageRange | None:
 def _split_extra_pages(extra_pages: int, placement: ExtraPlacement) -> tuple[int, int]:
     if extra_pages <= 0:
         return 0, 0
+    if placement == "auto":
+        return extra_pages, 0
     if placement == "front":
         return extra_pages, 0
     if placement == "back":
@@ -107,13 +129,77 @@ def _split_extra_pages(extra_pages: int, placement: ExtraPlacement) -> tuple[int
     raise ValueError(f"Unsupported extra page placement: {placement}")
 
 
+def _contains_page_label(text: str, label: str) -> bool:
+    label = label.strip()
+    if not label:
+        return False
+    if label.isdigit() and len(label) < 2:
+        return False
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(label)}(?![A-Za-z0-9])", text) is not None
+
+
+def _contains_doi(text: str, doi: str | None) -> bool:
+    if not doi:
+        return False
+    compact_text = re.sub(r"\s+", "", text.lower())
+    compact_doi = re.sub(r"\s+", "", doi.lower())
+    return compact_doi in compact_text
+
+
+def _infer_article_start_index(
+    reader: PdfReader,
+    article_range: ArticlePageRange,
+    article_page_count: int,
+    *,
+    doi: str | None = None,
+) -> int | None:
+    max_start = len(reader.pages) - article_page_count
+    if max_start <= 0:
+        return 0
+
+    first_labels = [article_range.first_label]
+    if article_range.first_number is not None:
+        first_labels.append(str(article_range.first_number))
+
+    last_labels: list[str] = []
+    if article_range.last_label:
+        last_labels.append(article_range.last_label)
+    if article_range.last_number is not None:
+        last_labels.append(str(article_range.last_number))
+
+    candidates: Counter[int] = Counter()
+    for index, page in enumerate(reader.pages):
+        try:
+            text = page.extract_text() or ""
+        except Exception:
+            continue
+
+        if any(_contains_page_label(text, label) for label in first_labels):
+            if 0 <= index <= max_start:
+                candidates[index] += 3
+
+        if any(_contains_page_label(text, label) for label in last_labels):
+            start_index = index - article_page_count + 1
+            if 0 <= start_index <= max_start:
+                candidates[start_index] += 3
+
+        if _contains_doi(text, doi):
+            if 0 <= index <= max_start:
+                candidates[index] += 1
+
+    if not candidates:
+        return None
+    return candidates.most_common(1)[0][0]
+
+
 def build_page_label_plan(
     *,
     pdf_page_count: int,
     article_range: ArticlePageRange,
     extra_placement: ExtraPlacement = "front",
-    skipped_label_prefix: str = "skip-",
+    skipped_label_prefix: str | None = None,
     article_number: str | None = None,
+    article_start_index: int | None = None,
 ) -> PageLabelPlan:
     """Build a page-label plan from Crossref page metadata and PDF length."""
     article_page_count = article_range.page_count
@@ -124,7 +210,11 @@ def build_page_label_plan(
         source = "crossref-article-number" if article_number else "crossref-page-label"
 
     extra_pages = max(pdf_page_count - article_page_count, 0)
-    front_extra, back_extra = _split_extra_pages(extra_pages, extra_placement)
+    if article_start_index is None:
+        front_extra, back_extra = _split_extra_pages(extra_pages, extra_placement)
+    else:
+        front_extra = min(max(article_start_index, 0), extra_pages)
+        back_extra = extra_pages - front_extra
     article_page_count = min(article_page_count, max(pdf_page_count - front_extra - back_extra, 0))
 
     article_prefix = article_range.prefix
@@ -146,6 +236,36 @@ def build_page_label_plan(
     )
 
 
+def labels_for_plan(plan: PageLabelPlan) -> list[str]:
+    """Return the labels that should be visible after applying a plan."""
+    labels: list[str] = []
+    article_last = plan.article_start_index + plan.article_page_count
+
+    for index in range(plan.pdf_page_count):
+        if index < plan.article_start_index:
+            if plan.skipped_label_prefix is not None:
+                labels.append(f"{plan.skipped_label_prefix}{index + 1}")
+            elif plan.front_extra_pages == 1:
+                labels.append(plan.front_label)
+            else:
+                labels.append(f"{plan.front_label_prefix}{index + 1}")
+        elif index < article_last:
+            if plan.article_start_number is None:
+                labels.append(plan.article_prefix)
+            else:
+                labels.append(f"{plan.article_prefix}{plan.article_start_number + index - plan.article_start_index}")
+        else:
+            back_number = plan.front_extra_pages + index - article_last + 1
+            if plan.skipped_label_prefix is not None:
+                labels.append(f"{plan.skipped_label_prefix}{back_number}")
+            elif plan.back_extra_pages == 1:
+                labels.append(plan.back_label)
+            else:
+                labels.append(f"{plan.back_label_prefix}{back_number - plan.front_extra_pages}")
+
+    return labels
+
+
 def _write_with_page_label_plan(path: Path, plan: PageLabelPlan, *, dry_run: bool) -> None:
     if dry_run:
         return
@@ -153,18 +273,17 @@ def _write_with_page_label_plan(path: Path, plan: PageLabelPlan, *, dry_run: boo
     nums = pikepdf.Array()
 
     if plan.front_extra_pages:
-        nums.extend(
-            [
-                0,
-                pikepdf.Dictionary(
-                    {
-                        "/S": pikepdf.Name("/D"),
-                        "/P": plan.skipped_label_prefix,
-                        "/St": 1,
-                    }
-                ),
-            ]
-        )
+        if plan.skipped_label_prefix is not None:
+            front_label = pikepdf.Dictionary(
+                {"/S": pikepdf.Name("/D"), "/P": plan.skipped_label_prefix, "/St": 1}
+            )
+        elif plan.front_extra_pages == 1:
+            front_label = pikepdf.Dictionary({"/P": plan.front_label})
+        else:
+            front_label = pikepdf.Dictionary(
+                {"/S": pikepdf.Name("/D"), "/P": plan.front_label_prefix, "/St": 1}
+            )
+        nums.extend([0, front_label])
 
     article_first = plan.article_start_index
     article_last = article_first + plan.article_page_count - 1
@@ -183,18 +302,21 @@ def _write_with_page_label_plan(path: Path, plan: PageLabelPlan, *, dry_run: boo
 
     if plan.back_extra_pages:
         back_first = article_last + 1
-        nums.extend(
-            [
-                back_first,
-                pikepdf.Dictionary(
-                    {
-                        "/S": pikepdf.Name("/D"),
-                        "/P": plan.skipped_label_prefix,
-                        "/St": plan.front_extra_pages + 1,
-                    }
-                ),
-            ]
-        )
+        if plan.skipped_label_prefix is not None:
+            back_label = pikepdf.Dictionary(
+                {
+                    "/S": pikepdf.Name("/D"),
+                    "/P": plan.skipped_label_prefix,
+                    "/St": plan.front_extra_pages + 1,
+                }
+            )
+        elif plan.back_extra_pages == 1:
+            back_label = pikepdf.Dictionary({"/P": plan.back_label})
+        else:
+            back_label = pikepdf.Dictionary(
+                {"/S": pikepdf.Name("/D"), "/P": plan.back_label_prefix, "/St": 1}
+            )
+        nums.extend([back_first, back_label])
 
     fd, tmp_name = tempfile.mkstemp(prefix=path.stem + ".", suffix=".pdf", dir=str(path.parent))
     os.close(fd)
@@ -209,17 +331,23 @@ def _write_with_page_label_plan(path: Path, plan: PageLabelPlan, *, dry_run: boo
             tmp_path.unlink()
 
 
-def align_journal_article_page_labels(
+def update_pdf_page_labels_from_crossref(
     path: Path | str,
     *,
     doi: str | None = None,
     crossref_item: dict | None = None,
     max_pages: int = 3,
-    extra_placement: ExtraPlacement = "front",
-    skipped_label_prefix: str = "skip-",
+    extra_placement: ExtraPlacement = "auto",
+    skipped_label_prefix: str | None = None,
     dry_run: bool = False,
 ) -> PageLabelPlan | None:
-    """Align PDF page labels with Crossref page metadata for a journal article."""
+    """Update PageLabels from a DOI's paginated Crossref component record.
+
+    Journal articles, proceedings articles, chapters, and other component-level
+    records are accepted when Crossref supplies a conventional page range.
+    Whole-publication container records such as books and proceedings are
+    skipped.
+    """
     path = Path(path)
     doi = doi or extract_doi(path, max_pages=max_pages)
     if not doi and crossref_item is None:
@@ -228,23 +356,63 @@ def align_journal_article_page_labels(
     item = crossref_item or fetch_crossref_item(doi)  # type: ignore[arg-type]
     if not item:
         return None
-    if item.get("type") not in JOURNAL_WORK_TYPES:
+    if item.get("type") in CROSSREF_CONTAINER_WORK_TYPES:
         return None
 
-    article_range = parse_crossref_page_range(item.get("page"))
+    page_value = item.get("page")
+    if not isinstance(page_value, str) or not PAGE_RANGE_RE.match(page_value):
+        return None
+
+    article_range = parse_crossref_page_range(page_value)
     article_number = item.get("article-number")
-    if article_range is None and article_number:
-        article_range = ArticlePageRange(first_label=str(article_number), prefix=str(article_number))
-    if article_range is None:
+    if article_range is None or article_range.page_count is None:
         return None
 
     reader = PdfReader(str(path))
+    pdf_page_count = len(reader.pages)
+    article_start_index = None
+    if extra_placement == "auto":
+        inferred_article_count = article_range.page_count or pdf_page_count
+        article_start_index = _infer_article_start_index(
+            reader,
+            article_range,
+            min(inferred_article_count, pdf_page_count),
+            doi=doi,
+        )
+
     plan = build_page_label_plan(
-        pdf_page_count=len(reader.pages),
+        pdf_page_count=pdf_page_count,
         article_range=article_range,
         extra_placement=extra_placement,
         skipped_label_prefix=skipped_label_prefix,
         article_number=str(article_number) if article_number else None,
+        article_start_index=article_start_index,
     )
+
+    if reader.page_labels == labels_for_plan(plan):
+        return replace(plan, already_aligned=True)
+
     _write_with_page_label_plan(path, plan, dry_run=dry_run)
     return plan
+
+
+def align_journal_article_page_labels(
+    path: Path | str,
+    *,
+    doi: str | None = None,
+    crossref_item: dict | None = None,
+    max_pages: int = 3,
+    extra_placement: ExtraPlacement = "auto",
+    skipped_label_prefix: str | None = None,
+    dry_run: bool = False,
+) -> PageLabelPlan | None:
+    """Compatibility alias for :func:`update_pdf_page_labels_from_crossref`."""
+    return update_pdf_page_labels_from_crossref(
+        path,
+        doi=doi,
+        crossref_item=crossref_item,
+        max_pages=max_pages,
+        extra_placement=extra_placement,
+        skipped_label_prefix=skipped_label_prefix,
+        dry_run=dry_run,
+    )

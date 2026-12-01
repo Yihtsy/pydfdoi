@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("rename", "metadata-only", "page-labels")]
+    [ValidateSet("rename", "epub-rename", "annotation-copy", "owner-copy", "doi-metadata-only", "book-metadata", "metadata-only", "page-labels", "page-labels-only", "page-prefixes", "rename-page-prefixes")]
     [string]$Mode,
 
     [string]$ArgFile,
@@ -8,7 +8,9 @@ param(
     [string[]]$Files = @(),
 
     [Parameter(ValueFromRemainingArguments = $true)]
-    [string[]]$RemainingFiles = @()
+    [string[]]$RemainingFiles = @(),
+
+    [string]$TargetDirectory = "D:\临时发书"
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,16 +28,17 @@ if ($ArgFile -and (Test-Path -LiteralPath $ArgFile)) {
 $explicitFiles = @($Files) + @($RemainingFiles) + @($argFileFiles)
 
 if ($explicitFiles.Count -gt 0) {
-    $paths = @($explicitFiles | Where-Object { $_ -and [IO.Path]::GetExtension($_).Equals(".pdf", [StringComparison]::OrdinalIgnoreCase) })
+    $allowedExtensions = if ($Mode -eq "epub-rename") { @(".epub") } else { @(".pdf") }
+    $paths = @($explicitFiles | Where-Object { $_ -and $allowedExtensions.Contains([IO.Path]::GetExtension($_).ToLowerInvariant()) })
 }
 
 if ($paths.Count -eq 0) {
-    throw "No PDF file path was passed to the context-menu runner."
+    throw "No supported file path was passed to the context-menu runner."
 }
 
 if (Test-Path -LiteralPath $pythonExe) {
-    & $pythonExe $pythonScript --mode $Mode --max-pages 20 @paths
+    & $pythonExe $pythonScript --mode $Mode --max-pages 20 --target-directory $TargetDirectory @paths
 } else {
-    & py -3.14 $pythonScript --mode $Mode --max-pages 20 @paths
+    & py -3.14 $pythonScript --mode $Mode --max-pages 20 --target-directory $TargetDirectory @paths
 }
 exit $LASTEXITCODE
